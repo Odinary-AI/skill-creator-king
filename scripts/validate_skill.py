@@ -14,6 +14,8 @@ SIMPLE_LINK_PATTERN = re.compile(
     r"\[[^\]\n]*\]\((<[^>\n]+>|[^()\s]+)(?:\s+[^)\n]+)?\)"
 )
 INLINE_CODE_PATTERN = re.compile(r"`+[^`\n]*`+")
+COMMENT_OR_CODE_PATTERN = re.compile(r"<!--|" + INLINE_CODE_PATTERN.pattern)
+SURROGATE_PATTERN = re.compile(r"[\ud800-\udfff]")
 EXTERNAL_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 CANONICAL_MARKER = "<!-- sck-format: 5 -->"
 RESOURCE_DIRECTORIES = {"references", "templates", "assets", "scripts"}
@@ -54,6 +56,7 @@ MESSAGES = {
 
 
 _SCAN_MAX_BYTES = 2 * 1024 * 1024
+_MAX_YAML_MERGE_PAIRS = 16384
 _SCAN_EXCLUDED_DIRS = {".git", "__pycache__", ".pytest_cache"}
 _VALUE_PLACEHOLDER_MARKERS = (
     "xxx", "your-", "your_", "example", "changeme", "placeholder", "dummy",
@@ -234,38 +237,65 @@ def parse_yaml_mapping(source, filename, line_offset=1):
     class UniqueSafeLoader(yaml.SafeLoader):
         def __init__(self, stream):
             super().__init__(stream)
-            self.checked_mappings = set()
+            self.flattened_mappings = set()
+            self.preparing_mappings = set()
+            self.merged_pairs = 0
             self.merge_key = object()
 
+        def construct_scalar(self, node):
+            value = super().construct_scalar(node)
+            if SURROGATE_PATTERN.search(value):
+                raise FrontmatterError("invalid Unicode scalar at %s line %s" % (
+                    filename, node.start_mark.line + line_offset))
+            return value
+
         def flatten_mapping(self, node):
+            node_id = id(node)
             # Inspect explicit pairs BEFORE merge expansion mutates this node.
-            # Revisited aliases must not mistake inherited keys for duplicates.
-            if id(node) not in self.checked_mappings:
-                self.checked_mappings.add(id(node))
-                seen = {}
-                for key_node, _ in node.value:
-                    # Match SafeConstructor's treatment of the YAML value key
-                    # before constructing it for duplicate comparison.
-                    if key_node.tag == 'tag:yaml.org,2002:value':
-                        key_node.tag = 'tag:yaml.org,2002:str'
-                    key = (self.merge_key if key_node.tag == 'tag:yaml.org,2002:merge'
-                           else self.construct_object(key_node, deep=False))
-                    try:
-                        previous = seen.get(key)
-                    except TypeError:
-                        # Let SafeLoader classify unsupported unhashable keys.
-                        continue
-                    if previous is not None:
-                        label = (repr(key) if isinstance(key, str)
-                                 and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,63}', key)
-                                 else '<key>')
-                        raise FrontmatterError(
-                            'duplicate key %s at %s lines %s and %s'
-                            % (label, filename, previous + line_offset,
-                               key_node.start_mark.line + line_offset)
-                        )
-                    seen[key] = key_node.start_mark.line
+            if node_id in self.flattened_mappings:
+                return
+            if node_id in self.preparing_mappings:
+                raise FrontmatterUnavailable("Cyclic YAML merges cannot be assessed safely.")
+            self.preparing_mappings.add(node_id)
+            seen = {}
+            merge_sources = []
+            for key_node, value_node in node.value:
+                # Match SafeConstructor's treatment of the YAML value key.
+                if key_node.tag == 'tag:yaml.org,2002:value':
+                    key_node.tag = 'tag:yaml.org,2002:str'
+                if key_node.tag == 'tag:yaml.org,2002:merge':
+                    key = self.merge_key
+                    if isinstance(value_node, yaml.nodes.SequenceNode):
+                        merge_sources.extend(value_node.value)
+                    else:
+                        merge_sources.append(value_node)
+                else:
+                    key = self.construct_object(key_node, deep=False)
+                try:
+                    previous = seen.get(key)
+                except TypeError:
+                    # Let SafeLoader classify unsupported unhashable keys.
+                    continue
+                if previous is not None:
+                    label = (repr(key) if isinstance(key, str)
+                             and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,63}', key)
+                             else '<key>')
+                    raise FrontmatterError(
+                        'duplicate key %s at %s lines %s and %s'
+                        % (label, filename, previous + line_offset,
+                           key_node.start_mark.line + line_offset)
+                    )
+                seen[key] = key_node.start_mark.line
+            # Bound aggregate merge work before SafeLoader copies the pairs.
+            for source_node in merge_sources:
+                if isinstance(source_node, yaml.nodes.MappingNode):
+                    self.flatten_mapping(source_node)
+                    self.merged_pairs += len(source_node.value)
+                    if self.merged_pairs > _MAX_YAML_MERGE_PAIRS:
+                        raise FrontmatterUnavailable("Safe YAML merge expansion exceeded the assessment limit.")
             super().flatten_mapping(node)
+            self.preparing_mappings.remove(node_id)
+            self.flattened_mappings.add(node_id)
 
     try:
         metadata = yaml.load(source, Loader=UniqueSafeLoader)
@@ -300,11 +330,17 @@ def _issue(check_id, code, evidence, path="SKILL.md"):
 
 
 def _result(errors, warnings, facts, not_assessed=()):
+    # Multiple routes can lead to the same assessment boundary. Keep the first
+    # occurrence and preserve different files, check IDs, or reasons.
+    assessments = {}
+    for issue in not_assessed:
+        key = (issue['check_id'], issue['code'], issue['path'], issue['evidence'])
+        assessments.setdefault(key, issue)
     return {
-        "passed": not errors and not not_assessed,
+        "passed": not errors and not assessments,
         "errors": errors,
         "warnings": warnings,
-        "not_assessed": list(not_assessed),
+        "not_assessed": list(assessments.values()),
         "facts": facts,
     }
 
@@ -410,20 +446,59 @@ def _link_target(raw_target):
     return target
 
 
+def _is_escaped(line, index):
+    start = index
+    while start > 0 and line[start - 1] == "\\":
+        start -= 1
+    return (index - start) % 2 == 1
+
+
+def _without_html_comments(line, continued):
+    visible = []
+    cursor = 0
+    while True:
+        if continued:
+            end = line.find("-->", cursor)
+            if end == -1:
+                break
+            cursor = end + 3
+            continued = False
+        for token in COMMENT_OR_CODE_PATTERN.finditer(line, cursor):
+            if token.group() == "<!--" and not _is_escaped(line, token.start()):
+                visible.append(line[cursor:token.start()] + " ")
+                cursor = token.start() + 2  # The closer can overlap the opener in <!-->.
+                continued = True
+                break
+        else:
+            visible.append(line[cursor:])
+            break
+    return "".join(visible), continued
+
+
 def _scan_fences(text):
     """Return visible lines and the first unsupported container-fence line.
 
-    Common flat fences and indented code are excluded. An ordinary fence may
+    Flat fences, indented code, and comments are excluded. An ordinary fence may
     end at EOF. Explicit quote/list fences need container parsing: retain only
     the known prefix and hand the remaining context to semantic review.
     """
     fence = None
+    in_comment = False
+    in_comment_block = False
     uncertain_at = None
     lines = []
     for index, raw in enumerate(text.splitlines(), start=1):
         line = raw.expandtabs(4)
         if uncertain_at is not None:
             lines.append('')
+            continue
+        if in_comment_block:
+            in_comment_block = "-->" not in line
+            lines.append('')
+            continue
+        if in_comment:
+            visible, in_comment = _without_html_comments(raw, in_comment)
+            lines.append(visible)
             continue
         marker = re.match(r' {0,3}(`{3,}|~{3,})(.*)$', line)
         if fence:
@@ -444,7 +519,15 @@ def _scan_fences(text):
             fence = marker.group(1)
             lines.append('')
             continue
-        lines.append(raw)
+        if raw.strip() == CANONICAL_MARKER:
+            lines.append(raw)
+        elif line.lstrip(" ").startswith("<!--"):
+            # A comment HTML block consumes its whole closing line.
+            in_comment_block = "-->" not in line
+            lines.append('')
+        else:
+            visible, in_comment = _without_html_comments(raw, in_comment)
+            lines.append(visible)
     return lines, uncertain_at
 
 
@@ -484,8 +567,11 @@ def _simple_markdown_link_targets(text):
     """
     lines, _ = _scan_fences(text)
     for line in lines:
-        visible = INLINE_CODE_PATTERN.sub("", line)
+        # Preserve separation between the surrounding text fragments.
+        visible = INLINE_CODE_PATTERN.sub(lambda code: " " * len(code.group()), line)
         for match in SIMPLE_LINK_PATTERN.finditer(visible):
+            if _is_escaped(visible, match.start()):
+                continue
             first = match.group(1)
             if first.startswith("<"):
                 yield first
@@ -735,14 +821,7 @@ def _collect_references(root, skill_file, skill_text, errors, not_assessed, sema
                 continue
             relative = str(resolved.relative_to(root))
             reachable.add(relative)
-            if resolved.suffix.lower() == ".md":
-                if relative in semantic_read_files:
-                    queue.append((resolved, None))
-                else:
-                    for check_id in ('SCK-S06', 'SCK-S08'):
-                        not_assessed.append(_issue(
-                            check_id, 'check.not_assessed',
-                            'Content withheld by S10; nested routes were not inspected.', relative))
+            _maybe_enqueue_routed_markdown(root, relative, semantic_read_files, queue, not_assessed)
         for content in _inline_code_path_candidates(text):
             routed = _resolve_inline_code_route(root, source, content)
             if routed is not None:
@@ -823,14 +902,12 @@ def _declared_route_miss(root, source, content):
 
 
 def _maybe_enqueue_routed_markdown(root, routed, semantic_read_files, queue, not_assessed):
-    """Queue a declared-route Markdown file for content inspection.
+    """Queue a routed Markdown file for content inspection.
 
-    Traversal mirrors the Markdown-link rule: a routed .md file enters the
-    BFS queue only when its content is not withheld by S10, so secondary
-    routes declared inside routed files are no longer invisible to S08.
-    Non-Markdown routes (scripts, data files) still never enqueue.
+    Both a link and a declaration can route to Markdown. Only enqueue files
+    cleared by S10. Non-Markdown routes never enqueue.
     """
-    if not routed.endswith(".md"):
+    if Path(routed).suffix.lower() != ".md":
         return
     if routed in semantic_read_files:
         queue.append((root / routed, None))

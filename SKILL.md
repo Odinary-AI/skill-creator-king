@@ -1,10 +1,10 @@
 ---
 name: skill-creator-king
 description: >-
-  SCK 把 Skill 当成有书面契约的工程产物：创建新的 Codex／Claude Code Skill、
-  静态检查既有 Skill 的书面缺口、按真实使用证据复盘改进已有 Skill。三个入口共用
-  同一份 24 项问题清单；检查默认只读，改文件走带哈希核对与回滚 journal 的
-  change-set 事务，写入失败时尝试受保护恢复并报告冲突。
+  SCK 可在 WorkBuddy、Codex、Claude Code 与 DSH 中运行：创建 Codex／Claude Code
+  Skill、静态检查 WorkBuddy／通用／Codex Skill 的书面缺口、按真实使用证据复盘改进
+  已有 Skill。三个入口共用 24 项问题清单；检查默认只读，改文件需确认并留哈希与
+  回滚记录。
 
 
   Use when SCK, Skill Creator King, or skill-creator-king is explicitly
@@ -21,9 +21,9 @@ token_budget:
   L2_deep: 31000
   hard_cap: 34000
 metadata:
-  version: "5.12.4"
+  version: "5.14.0"
   author: "普通AI星球（公众号 & SkillHub）· Ordinary-AI（GitHub）"
-  description_zh: "以固定流程、默认模板与常见问题清单，创建 Codex 或 Claude Code 的 Skill、检查既有 Skill 的书面契约缺口，或依据真实使用证据复盘改进。创建分轮澄清、逐项确认后才起草，草稿先过完整自检再交付；检查只读，证据不足如实标注未评估；复盘只做授权内的最小改进。明确选择 SCK、Skill Creator King 或 skill-creator-king 并执行上述动作之一时使用。排除泛化请求、讨论、比较与否定。"
+  description_zh: "在 WorkBuddy、Codex、Claude Code 与 DSH 中创建 Codex 或 Claude Code 的 Skill、检查 WorkBuddy／通用／Codex Skill 的书面缺口，或依据真实使用证据复盘改进。三个入口共用 24 项问题清单；检查默认只读，改文件需确认并留哈希与回滚记录。明确选择 SCK、Skill Creator King 或 skill-creator-king 并执行上述动作之一时使用。排除泛化请求、讨论、比较与否定。"
 
 ---
 
@@ -50,8 +50,12 @@ Claude Code target; the latter has no Claude-specific checks. The target profile
 is independent of the host. Honor explicit user choices; otherwise use
 `facts.profile` from the validator. Read [Codex rules](references/profile-codex.md)
 only for `codex`; generic and WorkBuddy use the common registry alone.
-Check defaults to Markdown/full; also support JSON and concise without losing
-findings or limitations. Use the [unified report contract](references/report-json.md).
+Use [standard outputs](references/report.md) for conversation. Use the
+[unified report contract](references/report-json.md) for static evidence and
+requested detailed or machine-readable output.
+Copy the four numbered labels verbatim from the relevant Start confirmation
+or Result template. Fill their bodies in place and check the labels and order
+before sending. A Change confirmation follows, rather than replacing, the Result.
 
 ## Shared target reading gate
 
@@ -83,42 +87,41 @@ Read [create guidance](references/create.md), the
 [standard outputs](references/report.md), and the
 [canonical template](templates/SKILL.template.md).
 
-1. Complete staged clarification and any necessary public research.
-2. Return the Requirements confirmation and wait for user confirmation.
-3. Return the Creation blueprint, including each material constraint's
-   enforcement decision and the completion-evidence decision, then draft the
-   new Skill.
+[Resume an existing draft](references/create.md#pause-and-resume), or start a new one:
+
+1. Clarify and research as needed. Prepare the Creation blueprint, including
+   the enforcement decision and completion-evidence decision.
+2. Use the four labels verbatim from the [Start confirmation](references/report.md#开工确认).
+   Include planned deliverables, steps and acceptance evidence in those fields.
+   Wait for explicit approval before writing or staging.
+3. Stage the draft using the approved scope and blueprint.
 4. Run the shared static check and correct only this unshipped draft.
 5. Complete one delivery review against the confirmed requirements and
    blueprint; fix only in-scope defects and rerun affected static items.
-6. Deliver the new Skill, the delivery review, and the Static compliance report.
+6. [Finalize](references/create.md#delivery-ceiling). Deliver the new Skill and
+   the four-part Result.
 
 ## Check flow
 
 Read the [common-issues registry](references/common-issues.md) and
 [standard outputs](references/report.md).
 
-1. Apply the Shared target reading gate.
-2. Run the shared static check without executing target content.
-3. Return the Static compliance report before offering any edit. Render it from
-   the validator facts with the target-relative files actually read recorded as
-   `files_read`; supply the decision items and the ordered next steps the report
-   requires. A request to only inspect ends with this report; do not offer
-   or perform modifications.
-4. If changeable gaps exist, ask whether the user wants them changed; otherwise
-   finish with the report. Declining or not answering leaves the target unchanged.
-5. If changes are wanted, return a Change confirmation with exact IDs, paths,
-   edits, preserved content, and effects. Wait for explicit confirmation.
-6. After confirmation, build one [change-set](references/change-set.md) for the
-   confirmed paths and validate it with the
-   [applier](scripts/apply_changes.py) `--dry-run`.
-7. Apply only the confirmed static changes with the applier. A deletion or
-   rename requires explicit path-level confirmation in the change-set.
-8. After successful writing, the applier removes its rollback copies. Report write
-   failures from its journal. Rescan and recheck affected items: failed recheck
-   leaves edits in place and unverified; repair needs a new authorized change-set.
-9. Return the updated report with the journal's before/after evidence, rendered
-   with the post-edit validator facts so observations and citations stay checkable.
+1. Resolve one target from context. Show the [Start confirmation](references/report.md#开工确认) and wait for
+   explicit approval before scanning or reading target content. Default to
+   inspection only. Selecting the proposed-repair mode on that card also
+   confirms the stated inspection scope; it grants no write authorization.
+2. Apply the Shared target reading gate and run the shared static check.
+   Validate the Static compliance report against the same scan, including
+   the target-relative files actually read as `files_read`.
+3. If the user selected proposed repairs and there are actionable findings,
+   show the four-part Result and the Change confirmation in the same reply. Wait for
+   approval of the exact edits. Otherwise finish with the Result.
+4. Apply only the confirmed static changes through the Shared edit safeguards.
+   Apply a partial approval only to edits whose prerequisites are also approved.
+5. After successful writing, rescan and recheck the affected items. Reuse
+   still-valid assessments and validate the updated report against fresh facts.
+   Return the Result based on the actual journal and recheck. Failed recheck
+   leaves edits in place and unverified. A repair needs a new authorized change-set.
 
 This branch cannot add features, redesign, upgrade, or debug.
 
@@ -144,15 +147,14 @@ request at a chosen location.
 ## Reflect flow
 
 For review or improvement after actual use, read [reflection guidance](references/reflect.md),
-the [common-issues registry](references/common-issues.md), and the
-[reflection report](references/report.md#复盘改进报告).
+the [common-issues registry](references/common-issues.md), and [standard outputs](references/report.md).
 
 1. Apply the Shared target reading gate; reuse available usage evidence.
 2. Attribute observed deviations before proposing changes; no change and
    insufficient evidence are valid outcomes.
 3. Show the evidence-backed plan and apply only authorized, bounded changes
    through the Shared edit safeguards.
-4. Rescan and review affected contracts; deliver the concise reflection report
+4. Rescan and review affected contracts; deliver the four-part Result
    with the journal's changes, unresolved issues, and effect-verification limits.
 
 Reflect uses `--operation check` for static facts. It is not a new validator
@@ -197,9 +199,8 @@ python3 "<loaded-sck-directory>/scripts/check_skill.py" "<selected-skill-directo
    README is not applicable. For `SCK-S10`, present each masked finding as a
    candidate for the owner to resolve; never open a hit file to "verify" the
    value — reading it is itself the leak.
-4. Reconcile S06/S08 candidates under L09 using the registry's dispositions.
-   Preserve original observations and context evidence, grouping by ID and
-   route without dropping distinct gaps or counting one root cause twice.
+4. Reconcile S06/S08 under L09 using the registry. Count the same S06/L09
+   defect only under S06. Keep original observations and distinct L09 findings.
 5. Apply C01–C02 for Codex targets, citing allowed metadata and instructions;
    classify all 24 common items plus these 2 profile items. Missing optional
    metadata is not a defect. Generic/WorkBuddy classify the 24 common items.

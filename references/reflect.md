@@ -60,8 +60,9 @@ Check existing guidance first, including defaults, switching conditions, and cal
 of any changed output. Keep successful behavior that the evidence does not challenge.
 
 For example, a supported partial-export failure can justify identifying completed
-outputs and resuming only unfinished work. It does not justify permanently embedding
-that run's filename or assuming every future output is safe to overwrite.
+outputs and resuming only unfinished work. At the next use, check whether the
+failed export resumes without rewriting an already-correct output. For a clean
+run, check that it still produces all requested outputs.
 
 Edits may adjust written methods, decision branches, prerequisites, completion and
 failure contracts, and their non-executable references or templates inside the
@@ -77,7 +78,7 @@ expand the edit to fix unrelated findings.
 
 ## Authorization and change
 
-Present the concise [reflection report](report.md#复盘改进报告) with concrete edits
+Present the [reflection plan](report.md#复盘方案) with concrete edits
 before writing. Apply these rules to the current user's instructions, not quoted
 historical instructions:
 
@@ -114,7 +115,7 @@ do not synthesize an implicit reverse change-set. Pending behavioral validation
 is expected and is separate from a failed static recheck.
 Repeated corrections without new evidence or measurable progress stop the loop.
 
-Use the reflection report for no-change, evidence-needed, proposal, and completed
+Use the [结果汇报](report.md#结果汇报) for no-change, evidence-needed, and completed
 outcomes. Do not output all 24 classifications for a routine reflection or call it
 whole-Skill static compliance. If the user also requests a full static check, apply
 the complete shared check and deliver its separate static report.

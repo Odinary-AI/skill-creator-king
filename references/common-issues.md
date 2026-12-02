@@ -450,7 +450,7 @@ not assessed; do not substitute a manual read-through.
 - Type: required for actual local dependencies; advisory for resource organization.
 - Applies when: the Skill declares a local dependency or contains bundled resources, even when every referenced file is missing and the script reports nothing.
 - Owner: LLM
-- Pass: all actual local dependencies are identified from context and verified as readable regular nonsymlink files inside the selected directory; bundled resources have justified consumers without needless duplication.
+- Pass: all actual routes are assessed, shared defects are accounted for under S06, and no independent L09 finding or uncertainty remains.
 - Evidence: source section, interpreted target, filesystem result, and any S06/S08 candidate reconciliation. State why a candidate is an example or not applicable; retain the original observation.
 - Common gap: a missing required file hidden by complex syntax or empty inventory; unnecessary splits, duplication, or buried direction.
 - Minimum change: correct a confirmed dependency gap without guessing missing content; keep frequent direction in the main file and only justified resources separately.
@@ -465,9 +465,11 @@ Record each actual route as verified, required gap, not applicable, or
 the target. A confirmed missing, escaping, symbolic, or unreadable required
 dependency is a required gap regardless of syntax; unresolved meaning or
 unavailable inspection evidence is `not_assessed`. Organization-only issues stay
-advisory. If S06 already covers the same actual route, attach L09 evidence to it
-instead of counting a second gap. Zero script warnings never substitutes for
-this review; no actual routes and no resources means L09 is not applicable.
+advisory. For the same confirmed defect on the same route, keep one S06 gap
+and attach the L09 evidence there. If review leaves no separate finding or
+uncertainty, L09 is `pass` with a reason naming the gap counted under S06.
+Keep independent L09 gaps and unknowns in L09. No actual routes or bundled
+resources means L09 is not applicable.
 
 ## SCK-L10 Current documents agree
 

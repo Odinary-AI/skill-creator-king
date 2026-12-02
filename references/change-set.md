@@ -1,9 +1,9 @@
 # Change-set v1
 
-A change-set is the machine-readable form of the Change confirmation. Build one
-per edit attempt, show it with `--dry-run`, and apply only after the user
-confirms the listed paths. The applier is an executor, not a planner: it never
-decides what to change.
+A change-set is the machine-readable form of authorized edits. Check waits for
+approval of the Change confirmation. Reflect follows its own authorization rules.
+Build one set per authorized attempt, validate it with `--dry-run`, then apply
+the same set. The applier executes the plan supplied to it.
 
 ```json
 {
@@ -29,9 +29,8 @@ decides what to change.
   symbolic link.
 - Every `path` and `destination` is relative, uses `/`, and contains no `.` or
   `..` segment. No component may be a symbolic link.
-- `modify` replaces exact text. Each `old` must occur exactly once in the
-  assessed file, edits must not overlap, and the result must differ. Full-file
-  rewrites are not accepted; split them into the smallest edits.
+- `modify` replaces exact UTF-8 text. Each `old` must occur once and cover less
+  than the whole file. Edits must not overlap, and the result must differ.
 - `mkdir` requires the path to be absent and its parent to exist on disk or be
   created by an earlier `mkdir` entry. It creates one directory; list entries in
   parent-before-child order.
@@ -87,7 +86,7 @@ staging was available. Every outcome prints one JSON journal:
 }
 ```
 
-Hashes record changes. `applied` includes effects whose postcheck failed;
+Rename `after_sha256` describes destination bytes. `applied` includes effects whose postcheck failed;
 `rename_state: destination_linked|renamed` distinguishes partial renames.
 `rollback.skipped` names unresolved paths and their `backup_file` in `temp_dir`.
 Do not claim complete recovery when skipped paths remain. `failure.kind` is

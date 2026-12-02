@@ -6,7 +6,8 @@ different from `validate_skill.py`'s deterministic output. Never turn script
 rendering or support is unknown. Honor explicit format and
 concise/full requests. Concise omits only explanations for passed items, never
 findings, uncertainty, limitations or the claim boundary. JSON always retains
-the complete data. No numeric quality score is produced.
+the complete data. The default conversation result uses the same validated
+verdict and coverage via [standard outputs](report.md#结果汇报). No numeric quality score is produced.
 
 ## Shape
 
@@ -46,14 +47,14 @@ Successful JSON output retains all input fields and adds/recomputes:
 - `claim_boundary`: the renderer’s complete boundary string.
 
 These are derived output fields, not extra agent judgments. Feeding normalized
-output back into the renderer recomputes them. Markdown also displays the input
-profile and operation; no new schema fields are needed. A partial ID set is not
+output back into the renderer recomputes them. Markdown and plain text show
+the operation and identify the Codex supplement when selected. A partial ID set is not
 valid: include an evidence-backed not_assessed disposition for every unfinished
 assessment, rather than omitting it.
 
 Each check has `id`, human-readable `title`, `status` (pass/gap/advisory/
-not_applicable/not_assessed), boolean `required` from that item's applicability
-and requirement, a cited `reason`, and three arrays:
+not_applicable/not_assessed), boolean `required` (false for not_applicable),
+a cited `reason`, and three arrays:
 
 - `findings`: each has `disposition` (gap/advisory), `severity`
   (blocker/major/minor/info), `check_type` (deterministic/semantic),
@@ -63,9 +64,9 @@ and requirement, a cited `reason`, and three arrays:
   `irreversible_consequence`; otherwise keep the proven issue non-blocking.
 - `unassessed`: `{ "reason": "...", "needed_evidence": "...", "material": true }`.
   `reason` starts with `工具侧：` or `对象侧：` so the reader can tell whether the
-  unknown comes from the checking tool or from the target. Unresolved applicable
-  required checks are material. Scope-excluded runtime correctness belongs only in
-  limitations, not in required unknowns. Applicability that only the target owner
+  unknown comes from the checking tool or from the target. Set `material` to
+  `true` for a required check and `false` for an optional check. Scope-excluded
+  runtime correctness belongs only in limitations. Applicability that only the target owner
   can settle belongs in `decisions`, not here.
 - `observations`: `{ "original": <unchanged script issue>, "disposition": "cited contextual decision" }`.
   Preserve every script error, warning and not_assessed item. Context may resolve
@@ -78,8 +79,10 @@ true when actual local dependencies apply (or their applicability remains
 unresolved); for resource organization alone it is false. Under a mixed item,
 each finding still uses gap for a confirmed required defect or advisory for an
 organization suggestion. Assess the required part fully before declaring the
-whole item passed; cite the role and applicability in reason. Unresolved
-required assessments remain material; do not hide them by setting required=false.
+whole item passed. If L09 only confirms a defect already counted under S06,
+keep `required: true`, `status: "pass"`, and empty `findings` and `unassessed`
+in L09. Its reason explains that the reviewed defect is counted under S06.
+Separate L09 defects and material unknowns retain their own dispositions.
 S10 candidate disposition follows the registry's publishing/nonpublishing rule;
 operation=create/check alone does not establish publishing intent.
 
@@ -97,6 +100,7 @@ without reading the target:
 
 - `checks[].observations` must match all original errors, warnings and not_assessed
   objects exactly, including counts; dispositions remain agent judgments;
+- the validator's target, operation, and resolved profile must match the report;
 - every `files_read` entry is in `facts.semantic_read_files`;
 - a finding with `check_type: "semantic"` must cite a file in `files_read`;
 - deterministic findings (missing targets, symlinks, credential hits) may cite

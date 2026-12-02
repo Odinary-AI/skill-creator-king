@@ -12,10 +12,10 @@ import sys
 
 def supports_yaml(executable):
     try:
+        # Like the validator, probe from the caller's cwd in isolated Python mode.
         result = subprocess.run(
             [str(executable), "-I", "-c", "import sys,yaml; sys.exit(0 if sys.version_info >= (3,9) and yaml.__version__.split('.')[0] == '6' else 1)"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
-            cwd=str(Path(__file__).resolve().parent),
         )
         return result.returncode == 0
     except (OSError, subprocess.TimeoutExpired):

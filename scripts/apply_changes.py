@@ -51,6 +51,7 @@ def load(path):
     target = data.get("target")
     if not isinstance(target, str) or not target:
         refuse("change-set.target", "expected a path")
+    encode(target, "change-set.target")
     root = Path(target)
     if not root.is_absolute():
         refuse("change-set.target", "must be absolute")
@@ -67,6 +68,7 @@ def load(path):
 def relative(value, label):
     if not isinstance(value, str) or not value.strip():
         refuse(label, "expected a nonempty relative path")
+    encode(value, label)
     if value.startswith("~") or os.path.isabs(value) or "\\" in value or "\x00" in value:
         refuse(label, "must be a relative POSIX path")
     path = Path(value)
@@ -151,8 +153,8 @@ class Target:
             return None
 
     def absent(self, path, planned=()):
-        # Parents scheduled by earlier mkdir operations do not exist yet.
-        if any(parent in planned for parent in path.parents):
+        # A planned direct parent has already passed preflight for its own parent.
+        if path.parent in planned:
             self.verify()
             return
         if self.info(path) is not None:
@@ -202,6 +204,13 @@ def decode(data, label):
         refuse(label, "edits require UTF-8 text")
 
 
+def encode(text, label):
+    try:
+        return text.encode("utf-8")
+    except UnicodeEncodeError:
+        refuse(label, "expected valid UTF-8 text")
+
+
 def apply_edits(text, edits, label):
     if not isinstance(edits, list) or not edits:
         refuse(label + ".edits", "expected a nonempty array")
@@ -215,6 +224,8 @@ def apply_edits(text, edits, label):
             refuse(item + ".old", "expected nonempty text")
         if not isinstance(new, str):
             refuse(item + ".new", "expected text")
+        if old == text:
+            refuse(item + ".old", "full-file replacement is not allowed")
         start = text.find(old)
         if start < 0:
             refuse(item + ".old", "text not found")
@@ -258,13 +269,14 @@ def prepare(tree, changes):
             else:
                 if not isinstance(item.get("content"), str):
                     refuse(label + ".content", "expected text")
-                op.update(after=item["content"].encode("utf-8"), mode=0o644)
+                op.update(after=encode(item["content"], label + ".content"), mode=0o644)
         else:
             before, state = tree.read(path)
             require_hash(item, before, label)
             op.update(before=before, before_state=state, mode=state[2])
             if action == "modify":
-                after = apply_edits(decode(before, label + ".path"), item.get("edits"), label).encode("utf-8")
+                edited = apply_edits(decode(before, label + ".path"), item.get("edits"), label)
+                after = encode(edited, label + ".edits")
                 if after == before:
                     refuse(label + ".edits", "result is unchanged")
                 op["after"] = after
@@ -340,12 +352,13 @@ def link_file(tree, source, destination, data, state):
 
 
 def summary(op):
+    destination_bytes = op["before"] if op["action"] == "rename" else op["after"]
     result = {
         "path": op["relative"],
         "action": op["action"],
         "destination": op.get("destination_relative"),
         "before_sha256": digest(op["before"]) if op["before"] is not None else None,
-        "after_sha256": digest(op["after"]) if op["after"] is not None else None,
+        "after_sha256": digest(destination_bytes) if destination_bytes is not None else None,
     }
     if "source_removed" in op:
         result["rename_state"] = "renamed" if op["source_removed"] else "destination_linked"

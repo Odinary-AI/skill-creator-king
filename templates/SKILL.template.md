@@ -30,8 +30,8 @@ needed by the host or task. Remove this guidance from the finished Skill.
 1. {{Observable action and decision.}}
 2. {{Next action, including the stop condition when it can fail.}}
 
-Where needed, state the default method, switching condition, and observable
-completion evidence. Omit unnecessary branches or checks and remove this guidance.
+Where needed, state when a default changes and how to check the actual result,
+handle missing evidence, and recheck. Omit unused prompts and remove this guidance.
 
 ## Outputs
 
@@ -56,7 +56,7 @@ prompts and this guidance:
   authorization point, and failed/unavailable behavior}}.
 - Sensitive data: {{none or access, redaction, retention, disclosure, and safe
   failure behavior}}.
-- Confirmation: {{observable confirmation point}}.
+- Confirmation: {{when needed and which actions it covers}}.
 - Enforcement: {{script, test, or host check for each mechanically checkable
   constraint; judgment and one-off rules stay in prose}}. Remove this bullet when
   no material constraint is mechanically checkable.

@@ -41,7 +41,7 @@ Reuse facts already supplied. Ask a small related set of consequential
 questions per round; do not administer a fixed questionnaire and do not ask for
 inapplicable fields. Continue until every direction-changing fact is resolved.
 Low-risk reversible assumptions are allowed only when disclosed in the
-Requirements confirmation.
+Start confirmation.
 
 ## Optional public research
 
@@ -58,16 +58,18 @@ public API capabilities, domain terms, and established public workflows.
 - Cite adopted sources and state how each changed the design.
 - When the fact cannot be verified, retain the gap instead of inventing it.
 
-## Requirements confirmation
+## Start confirmation
 
-Use the [需求确认单](report.md#需求确认单)
-template. Do not draft until the user confirms it. If `可以创建` is
-`否`, ask only for the remaining consequential decision.
+Prepare the blueprint below before showing the [开工确认](report.md#开工确认).
+Summarize the destination, planned deliverables, major steps, and acceptance
+evidence there. Ask only for unresolved consequential decisions. Wait for explicit
+approval before drafting or staging. Reopen only the affected decision if the
+approved goal, deliverables, authority, or acceptance criteria materially change.
 
 ## Creation blueprint
 
 Before forming the blueprint, the creating AI derives the material decisions
-from confirmed requirements, reliable domain methods, and available usage
+from established requirements, reliable domain methods, and available usage
 experience or corrections. For choices that change the method or result, state
 the default route, switching conditions, evidence needed, resulting actions,
 and what to do when evidence is insufficient. Reuse an adequate existing method;
@@ -84,11 +86,16 @@ Keep reminders that prevent likely errors, compress repeated explanation, and
 use examples only to resolve a specific ambiguity; do not impose knowledge
 ratios or example counts.
 
-After confirmation, return the
-[创建蓝图](report.md#创建蓝图). Name every planned file, the consumer that
+For a generated Skill that needs confirmation, state which actions and current
+inputs or destinations an approval covers. A partial approval releases only
+that scope. While waiting, continue independent authorized work. Reuse prior
+approval only if it still covers the action and material inputs. Write which
+constraints are required and when a default may be replaced.
+
+In the [创建蓝图](report.md#创建蓝图), name every planned file, the consumer that
 justifies each resource, the enforcement point for each material constraint, and
-the completion-evidence decision.
-The blueprint is a user-visible stage output, not a saved state file.
+the completion-evidence decision. Use it for drafting and resumption. Include
+its user-relevant decisions in the Start confirmation.
 
 ## Design for enforcement
 
@@ -153,16 +160,21 @@ a separate self-check. L04's simple-response allowance applies; at most keep one
 constraint check inside the workflow. Do not add a canonical Verification
 section.
 
-The check may be one workflow step or a linked script; a separate heading is not
-required. Do not force a self-check into a task that does not need one.
+For an applicable check, name the actual delivery entry (file, package, or
+receipt), what to inspect on the current result, and the failure and recheck
+path. Keep an artifact a candidate if required evidence is missing. When an input,
+requirement, or output changes, recheck affected claims and any overall claim
+that depends on them; retain still-valid independent evidence. One workflow
+step or a linked existing check can suffice.
 
 ## Draft the Skill
 
 1. Use the user-confirmed parent directory. If it is absent, unwritable, or
    ambiguous, report the problem and stop.
-2. Refuse an existing target. Otherwise create one lowercase-hyphenated
-   directory whose basename matches `name`, and track every path created by
-   this attempt.
+2. Refuse an existing target. Stage the draft in an authorized, separate work
+   location that will survive the expected pause. Use a private per-attempt
+   parent and a child directory whose lowercase-hyphenated basename matches
+   `name`. Keep the formal target free until finalization.
 3. Write UTF-8 `SKILL.md` and only the resource paths named in the Creation
    blueprint.
 4. Fill necessary slots with concrete content; omit unused optional fields and
@@ -191,10 +203,20 @@ under L03; use the existing public research step only when a material fact is
 missing. Completion evidence follows the task-shape decision above, with failure
 handling under L07.
 
-If drafting, the static check, or the delivery review cannot complete, remove
-only paths created by this attempt. Never delete or overwrite a pre-existing path.
-If cleanup fails, report the remaining exact paths instead of calling the
-creation successful.
+## Pause and resume
+
+Before drafting, checkpoint confirmed scope, approval source, blueprint, profile,
+and paths beside the draft. At phase changes record created paths, next step,
+blocker, and evidence digests. Omit credentials.
+
+- Pause: keep the draft and report its location and blocker.
+- Resume: verify approval against the current request and inspect both paths.
+  Recheck changed content and dependent results. For a pending move with no
+  draft, require the formal directory's device, inode, and complete manifest to
+  match the checkpoint without following symlinks. On match, continue formal-path
+  validation. Report unclear approval or ownership and stop before writing or
+  cleanup. Matching digests alone do not establish ownership.
+- Abandon: remove only tracked paths still owned by this attempt. Report leftovers.
 
 ## Shared static check and draft correction
 
@@ -211,10 +233,8 @@ a paper check, not evidence of successful execution; require neither a fixed
 case count nor branches or contrast cases for simple, unambiguous Skills.
 
 Stop automatic correction when the same required gap recurs without new
-evidence or measurable progress. Wording churn is not progress; do not repeat
-the attempt just because another try might work. Report the unresolved gap and
-what fact or decision would allow work to resume, then use the failed-creation
-cleanup above. This does not impose a fixed retry count on productive work.
+evidence or measurable progress. Report the gap and what would unblock it,
+then follow [Pause and resume](#pause-and-resume).
 
 If a required fact remains unavailable or `not_assessed`, report it honestly;
 do not label the draft formally compliant to force delivery.
@@ -226,12 +246,12 @@ whole before delivery. This stage asks a different question from the registry:
 whether the draft is the Skill the user confirmed and whether a new reader can
 act on it, not whether each written contract item is present.
 
-Inputs are the confirmed Requirements confirmation, the Creation blueprint, and
+Inputs are the approved start scope, the Creation blueprint, and
 the corrected draft; all three must be present and complete enough to trace. If
-any required input or material field is missing, do not substitute a paper read:
-stop, report the missing input, and use the failed-creation cleanup. A missing
-material field that changes the decision is a direction-changing gap. Do not
-create a new checklist, ID set, questionnaire, or approval gate.
+any required input or material field is missing, do not substitute a paper read.
+Report it and follow [Pause and resume](#pause-and-resume). A missing field that
+changes the decision is a direction-changing gap. Reuse the existing checks and
+confirmation process.
 
 1. Trace every material requirement and blueprint decision to a concrete place
    in the draft, or an explicit exclusion. Material covers the intended user
@@ -245,6 +265,8 @@ create a new checklist, ID set, questionnaire, or approval gate.
 2. Read the entry and its routed documents as the intended user would from a
    cold start. Check that the reader can tell when to use and not use the Skill,
    what to supply, what happens, where it stops, and what proves completion.
+   Where applicable, trace scoped approval and the completion check from the
+   normal entry through a partial or missing result and its recheck.
    Cite the smallest useful section for each finding; do not report style
    preferences.
 3. Re-read passages changed by the static corrections or this review for new
@@ -276,13 +298,24 @@ counted as a new item. This is a paper review: it does not run the Skill and doe
 not prove runtime behavior. The static report remains the only compliance
 verdict; the review adds no release verdict.
 
-Report the review as the compact stage output in the
-[standard outputs](report.md#交付前回顾). If the review cannot be completed, do
-not call the creation successful; use the failed-creation cleanup below.
+Record the [review evidence](report.md#交付前回顾) and carry material results into
+the final Result. If the review cannot be completed,
+keep it a draft under [Pause and resume](#pause-and-resume).
 
 ## Delivery ceiling
 
-Return the created files, the delivery review, and the
-[静态合规报告](report.md#静态合规报告). State that
-runtime behavior, functional correctness, security, and host acceptance
-were not assessed.
+After checks and review pass, recheck the confirmed parent. Atomically record
+the pending move, approved destination, draft device and inode, relative paths
+and file digests in the checkpoint. Move without replacing a destination.
+If unavailable, create the target and entries exclusively. Record target
+identity before writing entries, and publish `SKILL.md` last. On failure,
+keep the draft and report partial output. Reuse or clean it only if its
+identity and contents still match this attempt.
+
+Compare the final manifest and validate the formal path. On failure, report
+it as unverified. On success, clean up staging and report leftovers.
+
+Validate the [静态合规报告](report.md#静态合规报告) with the renderer and the same
+formal-path scan before stating a verdict or coverage. Return the
+[结果汇报](report.md#结果汇报) with the created files, check and review results,
+and the static-only claim boundary. Provide the detailed report on request.

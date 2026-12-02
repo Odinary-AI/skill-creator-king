@@ -79,6 +79,8 @@ def normalize(source):
         string(check.get("title"), prefix + ".title")
         require(check.get("status") in STATUSES, prefix + ".status", "/".join(STATUSES))
         require(type(check.get("required")) is bool, prefix + ".required", "boolean")
+        require(check["status"] != "not_applicable" or not check["required"],
+                prefix + ".required", "false for an inapplicable check")
         string(check.get("reason"), prefix + ".reason")
         for field in ("findings", "unassessed", "observations"):
             array(check.get(field), prefix + "." + field)
@@ -102,9 +104,8 @@ def normalize(source):
             require(isinstance(item, dict), loc, "object")
             for field in ("reason", "needed_evidence"):
                 string(item.get(field), loc + "." + field)
-            require(type(item.get("material")) is bool, loc + ".material", "boolean")
-            require(not check["required"] or item["material"], loc + ".material",
-                    "true for an unresolved applicable required assessment")
+            require(item.get("material") is check["required"], loc + ".material",
+                    "true for required checks and false for optional checks")
         for j, item in enumerate(check["observations"]):
             loc = prefix + ".observations[%s]" % j
             require(isinstance(item, dict) and isinstance(item.get("original"), dict), loc, "original static observation object")
@@ -121,7 +122,7 @@ def normalize(source):
             require(check["required"], prefix + ".required", "true for a required gap")
         has_gap |= "gap" in dispositions
         has_advisory |= "advisory" in dispositions
-        has_unknown |= check["required"] and any(x["material"] for x in check["unassessed"])
+        has_unknown |= any(x["material"] for x in check["unassessed"])
     require(len(ids) == len(set(ids)) and set(ids) == set(expected_ids), "checks", "every selected-profile ID exactly once")
     decisions = report.get("decisions")
     if decisions is None:
@@ -266,7 +267,8 @@ def render_report(report, verbosity="full", *, plain_text=False):
                           "会影响整体结论" if item["material"] else "不影响整体结论"))
     limitations = list(report["limitations"])
     if report["profile"] == "codex":
-        limitations.append("%s 项含 C01–C02 两项补充检查，由目标内的 agents/openai.yaml 触发，与本机运行宿主无关。" % len(checks))
+        limitations.append("本次采用 Codex 目标配置，包含 C01–C02 两项补充检查。"
+                           "目标配置与执行宿主各自独立。")
     if limitations:
         lines.extend(["", label("限制"), ""])
         lines.extend(bullet + x for x in limitations)
