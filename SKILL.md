@@ -21,7 +21,7 @@ token_budget:
   L2_deep: 31000
   hard_cap: 34000
 metadata:
-  version: "5.14.0"
+  version: "5.14.1"
   author: "普通AI星球（公众号 & SkillHub）· Ordinary-AI（GitHub）"
   description_zh: "在 WorkBuddy、Codex、Claude Code 与 DSH 中创建 Codex 或 Claude Code 的 Skill、检查 WorkBuddy／通用／Codex Skill 的书面缺口，或依据真实使用证据复盘改进。三个入口共用 24 项问题清单；检查默认只读，改文件需确认并留哈希与回滚记录。明确选择 SCK、Skill Creator King 或 skill-creator-king 并执行上述动作之一时使用。排除泛化请求、讨论、比较与否定。"
 

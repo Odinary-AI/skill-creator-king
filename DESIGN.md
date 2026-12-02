@@ -1,6 +1,6 @@
 # SCK 设计
 
-状态：**5.14.0 运行包**（渠道与审核状态由源码项目 STATUS.md 维护）。通用检查吸收 Checker，Codex
+状态：**5.14.1 运行包**（渠道与审核状态由源码项目 STATUS.md 维护）。通用检查吸收 Checker，Codex
 接口检查按需加载；创建面向 Codex 与 Claude Code。权威源为项目内 `5-skill/`，
 各运行宿主使用同一运行包；运行宿主为 Codex、WorkBuddy、DSH（Claude Code 可手动
 使用同一运行包，安装器未覆盖），目标配置仍按

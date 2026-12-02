@@ -23,8 +23,12 @@ the same set. The applier executes the plan supplied to it.
 
 ## Rules
 
-- `confirmed` must be `true`. It records that the user confirmed this exact
-  path list; it is a declaration, not proof of consent.
+- `confirmed` must be `true`. It declares that all listed edits are authorized
+  under the selected operation's rules. Check requires approval of the exact
+  edits in the Change confirmation. Reflect follows the
+  [reflection authorization rules](reflect.md#authorization-and-change),
+  including explicit approval of exact paths for deletion or rename. The
+  applier checks the boolean; the caller verifies the user's authorization.
 - `target` is absolute and must resolve to an existing directory that is not a
   symbolic link.
 - Every `path` and `destination` is relative, uses `/`, and contains no `.` or
